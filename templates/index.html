@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BigQuery Release Pulse - Track and share the latest Google Cloud BigQuery features, updates, and issues in real-time.">
+    <title>BigQuery Release Pulse</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Sidebar / Feed Section -->
+        <main class="feed-section">
+            <header class="app-header">
+                <div class="logo-area">
+                    <div class="pulse-icon">
+                        <i data-lucide="database"></i>
+                        <span class="pulse-dot"></span>
+                    </div>
+                    <div>
+                        <h1 id="app-title">BigQuery Release Pulse</h1>
+                        <p class="subtitle">Real-time Google Cloud BigQuery product updates and insights</p>
+                    </div>
+                </div>
+                <div class="stats-bar" id="stats-bar">
+                    <div class="stat-pill" id="stat-total">
+                        <span class="stat-count">0</span>
+                        <span class="stat-label">Updates</span>
+                    </div>
+                    <div class="stat-pill" id="stat-features">
+                        <span class="stat-count">0</span>
+                        <span class="stat-label">Features</span>
+                    </div>
+                    <div class="stat-pill" id="stat-issues">
+                        <span class="stat-count">0</span>
+                        <span class="stat-label">Issues</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Search and Filter Toolbar -->
+            <section class="toolbar" aria-label="Search and Filter Controls">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search features, SQL, Gemini..." aria-label="Search release notes">
+                    <button id="clear-search-btn" class="clear-btn" style="display: none;" title="Clear search">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                
+                <div class="filters-container">
+                    <div class="category-filters" id="category-filters" role="group" aria-label="Filter updates by category">
+                        <button class="filter-pill active" id="filter-all" data-filter="all">All</button>
+                        <button class="filter-pill" id="filter-feature" data-filter="Feature">Features</button>
+                        <button class="filter-pill" id="filter-issue" data-filter="Issue">Issues</button>
+                        <button class="filter-pill" id="filter-other" data-filter="other">Other</button>
+                    </div>
+                    
+                    <button id="refresh-btn" class="action-btn refresh-btn" title="Refresh Release Notes">
+                        <i data-lucide="refresh-cw" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Warning/Alert Notification banner -->
+            <div id="notification-banner" class="notification-banner" style="display: none;">
+                <i data-lucide="alert-triangle"></i>
+                <span id="notification-message"></span>
+                <button id="close-notification-btn" class="close-banner-btn"><i data-lucide="x"></i></button>
+            </div>
+
+            <!-- Notes List -->
+            <section class="notes-feed" aria-label="Release notes list">
+                <div id="notes-loader" class="notes-loader">
+                    <!-- Skeleton Cards -->
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <i data-lucide="folder-open" class="empty-icon"></i>
+                    <h3>No updates found</h3>
+                    <p>Try modifying your search keywords or active filters.</p>
+                </div>
+
+                <div id="notes-container" class="notes-container">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Right Sidebar / Tweet Composer Section -->
+        <aside class="composer-section" aria-label="Tweet Composer Panel">
+            <div class="composer-card">
+                <div class="composer-header">
+                    <div class="composer-title-group">
+                        <i data-lucide="twitter" class="twitter-icon"></i>
+                        <h2>Tweet Composer</h2>
+                    </div>
+                    <div class="active-indicator">
+                        <span class="active-dot"></span>
+                        <span class="active-text">Ready</span>
+                    </div>
+                </div>
+
+                <div class="composer-body">
+                    <!-- Help notice when no update is selected -->
+                    <div id="composer-help" class="composer-help">
+                        <i data-lucide="mouse-pointer-click"></i>
+                        <p>Select any release note on the left to automatically draft a tweet about it!</p>
+                    </div>
+
+                    <!-- Composer Workspace (hidden until an update is selected, or shown in neutral state) -->
+                    <div id="composer-workspace" class="composer-workspace" style="display: none;">
+                        <label for="tweet-editor" class="editor-label">Draft Tweet</label>
+                        <div class="textarea-wrapper">
+                            <textarea id="tweet-editor" rows="6" maxlength="500" placeholder="Draft your tweet here..."></textarea>
+                        </div>
+
+                        <!-- Hashtag Helper -->
+                        <div class="hashtag-presets">
+                            <span class="presets-label">Quick Tags:</span>
+                            <div class="preset-pills">
+                                <label class="hashtag-pill">
+                                    <input type="checkbox" id="tag-bq" data-hashtag="#BigQuery" checked>
+                                    <span>#BigQuery</span>
+                                </label>
+                                <label class="hashtag-pill">
+                                    <input type="checkbox" id="tag-gcp" data-hashtag="#GoogleCloud" checked>
+                                    <span>#GoogleCloud</span>
+                                </label>
+                                <label class="hashtag-pill">
+                                    <input type="checkbox" id="tag-data" data-hashtag="#DataEngineering">
+                                    <span>#DataEngineering</span>
+                                </label>
+                                <label class="hashtag-pill">
+                                    <input type="checkbox" id="tag-ai" data-hashtag="#GeminiAI">
+                                    <span>#GeminiAI</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Character Counter Circular Progress -->
+                        <div class="composer-footer-metrics">
+                            <div class="character-progress-container">
+                                <svg class="progress-ring" width="36" height="36">
+                                    <circle class="progress-ring__bg" stroke="rgba(255,255,255,0.1)" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                    <circle class="progress-ring__circle" id="char-progress-circle" stroke="#6366f1" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                </svg>
+                                <span id="char-count" class="char-count">280</span>
+                            </div>
+                            <span id="char-warning" class="char-warning-text" style="display: none;">Character limit exceeded!</span>
+                        </div>
+
+                        <!-- Live Twitter Mockup Preview -->
+                        <div class="twitter-preview-card">
+                            <div class="preview-label">Live Preview</div>
+                            <div class="tweet-mockup">
+                                <div class="tweet-avatar">
+                                    <img src="https://images.unsplash.com/photo-1573164713988-8695df143605?w=80&h=80&fit=crop" alt="User Profile" id="preview-avatar">
+                                </div>
+                                <div class="tweet-content-wrapper">
+                                    <div class="tweet-user-info">
+                                        <span class="tweet-name">BigQuery Release Pulse</span>
+                                        <i data-lucide="badge-check" class="verified-badge"></i>
+                                        <span class="tweet-handle">@BigQueryPulse</span>
+                                        <span class="tweet-dot">·</span>
+                                        <span class="tweet-time" id="tweet-mock-time">Just now</span>
+                                    </div>
+                                    <div class="tweet-text" id="tweet-preview-text">
+                                        Select an update to preview...
+                                    </div>
+                                    <div class="tweet-actions-mock">
+                                        <span class="action-item"><i data-lucide="message-circle"></i> 0</span>
+                                        <span class="action-item"><i data-lucide="repeat"></i> 0</span>
+                                        <span class="action-item"><i data-lucide="heart"></i> 0</span>
+                                        <span class="action-item"><i data-lucide="bar-chart-2"></i> 0</span>
+                                        <span class="action-item"><i data-lucide="share"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="composer-actions">
+                            <button id="copy-btn" class="action-btn secondary-btn">
+                                <i data-lucide="copy"></i>
+                                <span>Copy Text</span>
+                            </button>
+                            <button id="tweet-btn" class="action-btn primary-btn">
+                                <i data-lucide="send"></i>
+                                <span>Tweet Now</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
